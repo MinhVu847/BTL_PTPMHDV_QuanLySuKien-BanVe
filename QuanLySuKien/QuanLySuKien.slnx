@@ -1,3 +1,16 @@
 <Solution>
-  <Project Path="QuanLySuKien/QuanLySuKien.csproj" />
+  <Folder Name="/BuildingBlocks/" />
+  <Folder Name="/Gateway/" />
+  <Folder Name="/Services/" />
+  <Folder Name="/Solution Items/">
+    <File Path=".env" />
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Project Path="ApiGateway/ApiGateway.csproj" Id="a9fc8af3-d8e2-44d4-966d-44f41f0eea4c" />
+  <Project Path="Booking.Api/Booking.Api.csproj" Id="f3694c6c-1c63-4b94-950f-71ff62283001" />
+  <Project Path="Catalog.Api/Catalog.Api.csproj" Id="93cfc118-85b8-4d83-a1aa-a3e7b27b1e1f" />
+  <Project Path="EventTicketing.Shared/EventTicketing.Shared.csproj" Id="52bb9604-3e62-4c8a-b686-1bd0c4c23706" />
+  <Project Path="Identity.Api/Identity.Api.csproj" Id="64fc867a-a5e1-41d8-aecf-142471a32483" />
+  <Project Path="Payments.Api/Payments.Api.csproj" Id="f0aceeb9-d834-4c82-a7b7-50d14c1f5a15" />
+  <Project Path="Ticketing.Api/Ticketing.Api.csproj" Id="112ec998-fa20-40dd-bf5c-fc0045238d75" />
 </Solution>

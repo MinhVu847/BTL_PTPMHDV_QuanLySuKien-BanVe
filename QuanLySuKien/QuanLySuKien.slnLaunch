@@ -1,0 +1,31 @@
+[
+  {
+    "Name": "New Profile",
+    "Projects": [
+      {
+        "Path": "Identity.Api\\Identity.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Catalog.Api\\Catalog.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Booking.Api\\Booking.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Payments.Api\\Payments.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Ticketing.Api\\Ticketing.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "ApiGateway\\ApiGateway.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
