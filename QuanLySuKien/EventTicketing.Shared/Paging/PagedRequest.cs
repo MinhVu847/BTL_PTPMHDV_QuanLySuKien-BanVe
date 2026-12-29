@@ -23,5 +23,12 @@ public class PagedRequest
         set => _pageSize = value < 1 ? 20 : Math.Min(value, MaxPageSize);
     }
 
+    /// <summary>Gán page, pageSize nếu client có gửi; không gửi thì giữ mặc định (1 và 20).</summary>
+    public T WithPaging<T>(int? page, int? pageSize) where T : PagedRequest
+    {
+        if (page.HasValue) Page = page.Value;
+        if (pageSize.HasValue) PageSize = pageSize.Value;
+        return (T)this;
+    }
     public int Offset => (Page - 1) * PageSize;
 }

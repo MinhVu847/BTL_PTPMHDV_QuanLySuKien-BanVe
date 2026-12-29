@@ -71,6 +71,14 @@ public sealed class ExceptionHandlingMiddleware
                     Detail = "Thao tác vi phạm ràng buộc dữ liệu (ví dụ hết vé hoặc dữ liệu đang được sử dụng)."
                 };
 
+            // Lỗi do client gửi sai (thiếu tham số, JSON sai định dạng...): trả đúng mã 400
+            case BadHttpRequestException bad:
+                return new ProblemDetails
+                {
+                    Status = bad.StatusCode,
+                    Title = "Yêu cầu không hợp lệ",
+                    Detail = "Dữ liệu gửi lên không đúng định dạng hoặc thiếu thông tin."
+                };
             case OperationCanceledException:
                 return new ProblemDetails { Status = 400, Title = "Yêu cầu đã bị huỷ" };
 
