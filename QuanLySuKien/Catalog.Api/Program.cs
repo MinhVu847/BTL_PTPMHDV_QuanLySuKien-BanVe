@@ -1,28 +1,43 @@
+
+using Catalog.Api.Endpoints;
+using Catalog.Api.Repositories;
+using Catalog.Api.Services;
+using EventTicketing.Shared.Extensions;
+using EventTicketing.Shared.Logging;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Đồ dùng chung: log, kết nối DB, audit, JWT + phân quyền, cache Redis
+builder.UseSharedSerilog("catalog");
+builder.Services.AddSharedInfrastructure(builder.Configuration, "catalog");
+builder.Services.AddSharedJwtAuth(builder.Configuration);
+builder.Services.AddSharedCache(builder.Configuration);
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddHealthChecks();
+
+// RabbitMQ thật (MassTransit). Catalog chỉ gửi message, không nhận message nào.
+builder.Services.AddSharedMassTransit(builder.Configuration, "catalog");
+
+// Các lớp của Catalog
+builder.Services.AddScoped<CatalogRepository>();
+builder.Services.AddScoped<VenueService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<TicketTypeService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
+app.UseSharedMiddleware();
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
-
-app.MapHealthChecks("/health");
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "catalog" }));
+app.MapCatalogEndpoints();
 
 app.Run();

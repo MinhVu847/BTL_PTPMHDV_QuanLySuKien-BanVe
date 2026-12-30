@@ -7,7 +7,11 @@
         "Action": "Start"
       },
       {
-        "Path": "ApiGateway\\ApiGateway.csproj",
+        "Path": "Catalog.Api\\Catalog.Api.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Booking.Api\\Booking.Api.csproj",
         "Action": "Start"
       }
     ]
