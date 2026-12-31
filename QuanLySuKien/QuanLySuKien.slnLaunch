@@ -17,6 +17,10 @@
       {
         "Path": "Payments.Api\\Payments.Api.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "Ticketing.Api\\Ticketing.Api.csproj",
+        "Action": "Start"
       }
     ]
   }

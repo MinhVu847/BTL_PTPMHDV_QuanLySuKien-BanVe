@@ -104,7 +104,7 @@ public class PaymentsRepository : BaseRepository
             SET invoice_no = N'INV-' + CAST(YEAR(SYSUTCDATETIME()) AS NVARCHAR(4)) + N'-' + RIGHT(N'000000' + CAST(@id AS NVARCHAR(20)), 6)
             WHERE id = @id;
             SELECT @id;",
-            new { PaymentId = paymentId, OrderId = orderId, Amount = amount, Temp = "TMP-" + Guid.NewGuid().ToString("N") }, ct)!;
+            new { PaymentId = paymentId, OrderId = orderId, Amount = amount, Temp = "TMP-" + Guid.NewGuid().ToString("N")[..20] }, ct)!;
 
     public Task<PagedResult<InvoiceDto>> ListInvoicesAsync(long? userId, PagedRequest q, CancellationToken ct = default) =>
         QueryPagedAsync<InvoiceDto>(
