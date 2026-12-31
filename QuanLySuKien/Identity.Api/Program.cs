@@ -19,6 +19,7 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<RoleService>();
+builder.Services.AddSharedMassTransit(builder.Configuration, "identity");
 
 // Swagger / OpenAPI
 builder.Services.AddEndpointsApiExplorer();

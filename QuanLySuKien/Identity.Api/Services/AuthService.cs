@@ -1,4 +1,6 @@
 using EventTicketing.Shared.Auditing;
+using EventTicketing.Shared.Contracts;
+using EventTicketing.Shared.Messaging;
 using EventTicketing.Shared.Security;
 using EventTicketing.Shared.Web;
 using Identity.Api.Models;
@@ -20,11 +22,12 @@ public class AuthService
     private readonly ICurrentUser _current;
     private readonly IConfiguration _config;
     private readonly ILogger<AuthService> _logger;
+    private readonly IMessagePublisher _bus;
 
     public AuthService(IdentityRepository repo, TokenService tokens, IAuditLogger audit,
-        ICurrentUser current, IConfiguration config, ILogger<AuthService> logger)
+        ICurrentUser current, IConfiguration config, ILogger<AuthService> logger, IMessagePublisher bus)
     {
-        _repo = repo; _tokens = tokens; _audit = audit; _current = current; _config = config; _logger = logger;
+        _repo = repo; _tokens = tokens; _audit = audit; _current = current; _config = config; _logger = logger; _bus = bus;
     }
 
     public async Task<UserDto> RegisterAsync(RegisterRequest r, CancellationToken ct)
@@ -104,8 +107,8 @@ public class AuthService
         var frontend = _config["App:FrontendUrl"] ?? "http://localhost:3000";
         var link = $"{frontend.TrimEnd('/')}/reset-password.html?token={token}";
 
-        // Task 3.7 sẽ đổi dòng này thành gửi message PasswordResetRequested để Ticketing gửi email.
-        // Bây giờ chỉ in link ra log để thử.
+        // Ticketing nhận message này và gửi email chứa liên kết. Link vẫn in ra log để thử khi chưa bật email.
+        await _bus.PublishAsync(new PasswordResetRequested(user.Id, user.Email, link, DateTime.UtcNow.AddMinutes(ResetTokenMinutes)), ct);
         _logger.LogInformation("[DEV] Link đặt lại mật khẩu cho {Email}: {Link}", user.Email, link);
 
         await _audit.LogAsync("PASSWORD_RESET_REQUESTED", "users", user.Id, null, null, user.Id, ct);

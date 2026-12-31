@@ -1,28 +1,46 @@
+using EventTicketing.Shared.Extensions;
+using EventTicketing.Shared.Logging;
+using Payments.Api.Consumers;
+using Payments.Api.Endpoints;
+using Payments.Api.Repositories;
+using Payments.Api.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Đồ dùng chung: log, kết nối DB, audit, JWT + phân quyền
+builder.UseSharedSerilog("payments");
+builder.Services.AddSharedInfrastructure(builder.Configuration, "payments");
+builder.Services.AddSharedJwtAuth(builder.Configuration);
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// RabbitMQ: Payments nhận message từ Booking
+builder.Services.AddSharedMassTransit(builder.Configuration, "payments", x =>
+{
+    x.AddConsumer<OrderCreatedConsumer>();
+    x.AddConsumer<OrderExpiredConsumer>();
+    x.AddConsumer<OrderConfirmedConsumer>();
+    x.AddConsumer<RefundRequestedConsumer>();
+});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 
-var app = builder.Build();
+// Các lớp của Payments
+builder.Services.AddScoped<PaymentsRepository>();
+builder.Services.AddScoped<PaymentService>();
 
-// Configure the HTTP request pipeline.
+var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
+app.UseSharedMiddleware();
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
-
-app.MapHealthChecks("/health");
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "payments" }));
+app.MapPaymentsEndpoints();
 
 app.Run();
