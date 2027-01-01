@@ -1,4 +1,5 @@
 using EventTicketing.Shared.Auditing;
+using EventTicketing.Shared.Caching;
 using EventTicketing.Shared.Contracts;
 using EventTicketing.Shared.Messaging;
 using EventTicketing.Shared.Paging;
@@ -20,13 +21,14 @@ public class TicketService
     private readonly NotificationService _notify;
     private readonly WebhookService _hooks;
     private readonly ILogger<TicketService> _logger;
+    private readonly ICacheService _cache;
 
     public TicketService(TicketingRepository repo, CatalogClient catalog, IAuditLogger audit,
         ICurrentUser current, IMessagePublisher bus, NotificationRepository notifRepo,
-        NotificationService notify, WebhookService hooks, ILogger<TicketService> logger)
+        NotificationService notify, WebhookService hooks, ILogger<TicketService> logger, ICacheService cache)
     {
         _repo = repo; _catalog = catalog; _audit = audit; _current = current; _bus = bus;
-        _notifRepo = notifRepo; _notify = notify; _hooks = hooks; _logger = logger;
+        _notifRepo = notifRepo; _notify = notify; _hooks = hooks; _logger = logger; _cache = cache;
     }
 
     // ==================== Được Consumer gọi ====================
@@ -38,6 +40,7 @@ public class TicketService
         if (n == 0) return;
 
         await _audit.LogAsync("TICKETS_ISSUED", "orders", m.OrderId, null, new { m.OrderId, count = n, m.EventId }, m.UserId, ct);
+        await _cache.BumpVersionAsync(ReportService.CacheScope, ct);   // báo cáo cũ không còn đúng
 
         // Email, thông báo và webhook không được làm hỏng việc phát hành vé: lỗi chỉ ghi log
         var tickets = await _notifRepo.GetTicketsByOrderAsync(m.OrderId, ct);
@@ -111,6 +114,7 @@ public class TicketService
         await _bus.PublishAsync(new TicketCancelled(t.Id, t.OrderId, t.EventId, t.TicketTypeId, t.Price,
             percent, amount, reason, userId), ct);
 
+        await _cache.BumpVersionAsync(ReportService.CacheScope, ct);
         t.Status = "CANCELLED";
         await SafeAsync("webhook TICKET_CANCELLED", () => _hooks.EnqueueAsync("TICKET_CANCELLED", t, ct));
         return new CancelTicketResult { Ticket = t, RefundPercent = percent, RefundAmount = amount };
@@ -161,6 +165,7 @@ public class TicketService
         await _repo.InsertCheckInAsync(ticket?.Id, eventId, by, result, ct);
         if (result == "SUCCESS")
             await _audit.LogAsync("CHECKIN_SUCCESS", "tickets", ticket!.Id, null, new { eventId }, by, ct);
+        if (result == "SUCCESS") await _cache.BumpVersionAsync(ReportService.CacheScope, ct);
 
         return new CheckInResult { Success = result == "SUCCESS", Result = result, Message = message, Ticket = ticket };
     }

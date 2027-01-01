@@ -1,4 +1,3 @@
-
 using EventTicketing.Shared.Extensions;
 using EventTicketing.Shared.Logging;
 using QuestPDF.Infrastructure;
@@ -16,6 +15,7 @@ QuestPDF.Settings.License = LicenseType.Community;
 builder.UseSharedSerilog("ticketing");
 builder.Services.AddSharedInfrastructure(builder.Configuration, "ticketing");
 builder.Services.AddSharedJwtAuth(builder.Configuration);
+builder.Services.AddSharedCache(builder.Configuration);   // Redis cho báo cáo
 
 // RabbitMQ: Ticketing nhận OrderConfirmed từ Booking
 builder.Services.AddSharedMassTransit(builder.Configuration, "ticketing", x =>
@@ -34,6 +34,9 @@ builder.Services.AddScoped<TicketService>();
 builder.Services.AddScoped<NotificationRepository>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<WebhookService>();
+builder.Services.AddScoped<EventCancellationService>();
+builder.Services.AddScoped<ReportRepository>();
+builder.Services.AddScoped<ReportService>();
 
 // Gửi email qua SMTP (Mailpit khi phát triển) và các việc chạy nền
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
@@ -62,5 +65,6 @@ app.UseAuthorization();
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "ticketing" }));
 app.MapTicketingEndpoints();
 app.MapNotificationEndpoints();
+app.MapReportEndpoints();
 
 app.Run();

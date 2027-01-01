@@ -22,6 +22,7 @@ builder.Services.AddSharedMassTransit(builder.Configuration, "booking", x =>
     x.AddConsumer<EventCancelledConsumer>();
     x.AddConsumer<PaymentSucceededConsumer>();
     x.AddConsumer<PaymentFailedConsumer>();
+    x.AddConsumer<TicketCancelledConsumer>();
 });
 
 // Các lớp của Booking

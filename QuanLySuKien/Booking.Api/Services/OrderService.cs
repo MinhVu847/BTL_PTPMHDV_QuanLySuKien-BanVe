@@ -145,6 +145,31 @@ public class OrderService
         }
     }
 
+    /// <summary>
+    /// Ticketing báo một vé đã bị huỷ (người dùng huỷ hoặc sự kiện bị huỷ): ghi nhận, trả vé về kho,
+    /// rồi nhờ Payments hoàn tiền nếu có tiền phải hoàn. Nhận trùng message vẫn chỉ xử lý một lần.
+    /// </summary>
+    public async Task ApplyTicketCancelledAsync(TicketCancelled m, CancellationToken ct)
+    {
+        var reason = m.Reason == "EVENT_CANCELLED" ? "EVENT_CANCELLED" : "USER";
+        var result = await _repo.ApplyTicketCancellationAsync(m.OrderId, m.TicketId, m.RefundPercent, m.RefundAmount,
+            reason, m.CancelledBy, ct);
+
+        if (result is null)
+        {
+            _logger.LogWarning("Bỏ qua TicketCancelled: đơn {OrderId} không tồn tại hoặc đã huỷ hết vé (vé {TicketId})", m.OrderId, m.TicketId);
+            return;
+        }
+        if (result.Duplicate) return;
+
+        await _audit.LogAsync("TICKET_CANCELLATION_RECORDED", "orders", m.OrderId, null,
+            new { m.TicketId, m.RefundPercent, m.RefundAmount, reason }, m.CancelledBy, ct);
+
+        if (m.RefundAmount > 0)
+            await _bus.PublishAsync(new RefundRequested(m.OrderId, result.CancellationId, m.RefundAmount,
+                result.BuyerEmail, reason), ct);
+    }
+
     /// <summary>Quét và nhả các đơn giữ chỗ quá 10 phút. Trả về số đơn đã nhả.</summary>
     public async Task<int> ReleaseExpiredAsync(CancellationToken ct)
     {

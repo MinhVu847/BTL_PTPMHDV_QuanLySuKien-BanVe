@@ -26,12 +26,22 @@ public class EventChangedConsumer : IConsumer<EventChanged>
     }
 }
 
+/// <summary>Sự kiện bị huỷ: đổi trạng thái trong bảng tổng hợp, huỷ mọi vé còn hiệu lực và hoàn 100%.</summary>
 public class EventCancelledConsumer : IConsumer<EventCancelled>
 {
     private readonly NotificationRepository _repo;
-    public EventCancelledConsumer(NotificationRepository repo) => _repo = repo;
-    public async Task Consume(ConsumeContext<EventCancelled> context) =>
+    private readonly EventCancellationService _cancellation;
+
+    public EventCancelledConsumer(NotificationRepository repo, EventCancellationService cancellation)
+    {
+        _repo = repo; _cancellation = cancellation;
+    }
+
+    public async Task Consume(ConsumeContext<EventCancelled> context)
+    {
         await _repo.SetEventStatusAsync(context.Message.EventId, "CANCELLED", context.CancellationToken);
+        await _cancellation.CancelAllTicketsAsync(context.Message, context.CancellationToken);
+    }
 }
 
 /// <summary>Payments đã hoàn tiền: báo cho người mua.</summary>

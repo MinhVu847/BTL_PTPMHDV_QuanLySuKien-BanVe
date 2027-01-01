@@ -1,4 +1,3 @@
-
 using Catalog.Api.Endpoints;
 using Catalog.Api.Repositories;
 using Catalog.Api.Services;
@@ -24,6 +23,8 @@ builder.Services.AddScoped<CatalogRepository>();
 builder.Services.AddScoped<VenueService>();
 builder.Services.AddScoped<EventService>();
 builder.Services.AddScoped<TicketTypeService>();
+builder.Services.AddScoped<ImportExportRepository>();
+builder.Services.AddScoped<ImportExportService>();
 
 var app = builder.Build();
 
@@ -39,5 +40,6 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy", service = "catalog" }));
 app.MapCatalogEndpoints();
+app.MapImportExportEndpoints();
 
 app.Run();

@@ -174,10 +174,66 @@ public class BookingRepository : BaseRepository
         ExecuteAsync("UPDATE booking.ticket_inventories SET event_status = @Status, updated_at = SYSUTCDATETIME() WHERE event_id = @EventId",
             new { EventId = eventId, Status = status }, ct);
 
+    // ==================== Huỷ vé ====================
+    private class OrderLockRow
+    {
+        public long Id { get; set; }
+        public long TicketTypeId { get; set; }
+        public int Quantity { get; set; }
+        public int CancelledQty { get; set; }
+        public string BuyerEmail { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Ghi nhận một vé bị huỷ, trong MỘT transaction: tạo dòng ticket_cancellations, tăng cancelled_qty,
+    /// trả 1 vé về kho. Khoá dòng đơn hàng nên hai message cùng lúc không làm lệch số lượng.
+    /// Nhận trùng message (cùng ticketId) thì không làm gì và trả Duplicate = true.
+    /// Trả về null nếu đơn không tồn tại hoặc đã huỷ hết vé.
+    /// </summary>
+    public Task<CancellationApplied?> ApplyTicketCancellationAsync(long orderId, long ticketId, int refundPercent,
+        decimal refundAmount, string reason, long? requestedBy, CancellationToken ct = default) =>
+        InTransactionAsync<CancellationApplied?>(async (conn, tx) =>
+        {
+            var order = await conn.QueryFirstOrDefaultAsync<OrderLockRow>(
+                @"SELECT id, ticket_type_id, quantity, cancelled_qty, buyer_email
+                  FROM booking.orders WITH (UPDLOCK, ROWLOCK) WHERE id = @OrderId", new { OrderId = orderId }, tx);
+            if (order is null || order.CancelledQty >= order.Quantity) return null;
+
+            var existing = await conn.ExecuteScalarAsync<long?>(
+                "SELECT id FROM booking.ticket_cancellations WHERE ticket_id = @TicketId", new { TicketId = ticketId }, tx);
+            if (existing is not null)
+                return new CancellationApplied { CancellationId = existing.Value, BuyerEmail = order.BuyerEmail, Duplicate = true };
+
+            var id = await conn.ExecuteScalarAsync<long>(
+                @"INSERT INTO booking.ticket_cancellations (order_id, ticket_id, refund_percent, refund_amount, reason, requested_by)
+                  OUTPUT INSERTED.id VALUES (@OrderId, @TicketId, @Percent, @Amount, @Reason, @By)",
+                new { OrderId = orderId, TicketId = ticketId, Percent = refundPercent, Amount = refundAmount, Reason = reason, By = requestedBy }, tx);
+
+            await conn.ExecuteAsync(
+                @"UPDATE booking.orders
+                  SET cancelled_qty = cancelled_qty + 1,
+                      status = CASE WHEN cancelled_qty + 1 >= quantity THEN N'CANCELLED' ELSE status END,
+                      updated_at = SYSUTCDATETIME()
+                  WHERE id = @OrderId", new { OrderId = orderId }, tx);
+
+            await conn.ExecuteAsync(
+                @"UPDATE booking.ticket_inventories SET available_qty = available_qty + 1, updated_at = SYSUTCDATETIME()
+                  WHERE ticket_type_id = @TypeId AND available_qty < total_qty", new { TypeId = order.TicketTypeId }, tx);
+
+            return new CancellationApplied { CancellationId = id, BuyerEmail = order.BuyerEmail, Duplicate = false };
+        }, ct);
+
     // ==================== Nhật ký ====================
     public Task<PagedResult<AuditLogDto>> ListAuditLogsAsync(PagedRequest q, CancellationToken ct = default) =>
         QueryPagedAsync<AuditLogDto>(
             "SELECT id, actor_id, action, entity, entity_id, old_value, new_value, ip_address, created_at",
             "FROM booking.audit_logs WHERE (@Q IS NULL OR action LIKE @Q OR entity LIKE @Q OR entity_id LIKE @Q)",
             new { Q = SqlHelper.LikePattern(q.Q) }, q, AuditSort, "id DESC", ct);
+}
+
+public class CancellationApplied
+{
+    public long CancellationId { get; set; }
+    public string BuyerEmail { get; set; } = "";
+    public bool Duplicate { get; set; }
 }

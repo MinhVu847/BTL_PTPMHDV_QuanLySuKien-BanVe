@@ -90,6 +90,12 @@ public class TicketingRepository : BaseRepository
             return quantity;
         }, ct);
 
+    /// <summary>Mọi vé còn hiệu lực của một sự kiện (dùng khi sự kiện bị huỷ).</summary>
+    public async Task<List<TicketDto>> ListValidByEventAsync(long eventId, CancellationToken ct = default) =>
+        (await QueryAsync<TicketDto>(
+            $"{TicketSelect} FROM ticketing.tickets t WHERE t.event_id = @EventId AND t.status = N'VALID' ORDER BY t.id",
+            new { EventId = eventId }, ct)).ToList();
+
     /// <summary>Huỷ vé: chỉ vé đang VALID mới huỷ được. Hai người cùng huỷ thì chỉ một bên thắng.</summary>
     public async Task<bool> CancelTicketAsync(long id, long by, CancellationToken ct = default) =>
         await ExecuteAsync(

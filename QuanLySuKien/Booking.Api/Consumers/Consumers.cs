@@ -83,3 +83,14 @@ public class PaymentFailedConsumer : IConsumer<PaymentFailed>
         return Task.CompletedTask;
     }
 }
+
+/// <summary>Ticketing báo vé bị huỷ: trả vé về kho và yêu cầu hoàn tiền.</summary>
+public class TicketCancelledConsumer : IConsumer<TicketCancelled>
+{
+    private readonly OrderService _orders;
+
+    public TicketCancelledConsumer(OrderService orders) => _orders = orders;
+
+    public Task Consume(ConsumeContext<TicketCancelled> context) =>
+        _orders.ApplyTicketCancelledAsync(context.Message, context.CancellationToken);
+}

@@ -34,6 +34,17 @@ public class NotificationService
         await _repo.InsertNotificationAsync(m.UserId, m.EventId, firstTicket, "TICKET_ISSUED", "INAPP", null, subject, body, ct);
     }
 
+    public async Task NotifyEventCancelledAsync(long eventId, long userId, string email, int ticketCount, bool refunded, CancellationToken ct)
+    {
+        var title = await EventTitleAsync(eventId, ct);
+        var subject = $"Sự kiện \"{title}\" đã bị huỷ";
+        var body = $"Rất tiếc, sự kiện \"{title}\" đã bị huỷ. {ticketCount} vé của bạn đã được huỷ" +
+                   (refunded ? " và bạn sẽ được hoàn 100% tiền vé. Chúng tôi sẽ báo khi hoàn tiền xong." : ".");
+
+        await _repo.InsertNotificationAsync(userId, eventId, null, "EVENT_CANCELLED", "EMAIL", email, subject, body, ct);
+        await _repo.InsertNotificationAsync(userId, eventId, null, "EVENT_CANCELLED", "INAPP", null, subject, body, ct);
+    }
+
     public async Task NotifyRefundAsync(RefundCompleted m, CancellationToken ct)
     {
         var amount = TicketPdfService.FormatMoney(m.Amount);

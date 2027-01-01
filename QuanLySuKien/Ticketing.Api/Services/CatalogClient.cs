@@ -40,6 +40,18 @@ public class CatalogClient
         }
     }
 
+    /// <summary>Danh sách loại vé của sự kiện (tên, tổng phát hành). Lỗi thì trả danh sách rỗng, báo cáo vẫn chạy.</summary>
+    public async Task<List<TicketTypeInfo>> GetTicketTypesAsync(long eventId, CancellationToken ct)
+    {
+        try
+        {
+            using var res = await _http.GetAsync($"/events/{eventId}/ticket-types", ct);
+            if (!res.IsSuccessStatusCode) return new();
+            return await res.Content.ReadFromJsonAsync<List<TicketTypeInfo>>(Json, ct) ?? new();
+        }
+        catch (Exception) { return new(); }
+    }
+
     /// <summary>Tên loại vé, lấy được thì tốt, không lấy được thì trả null (không làm hỏng yêu cầu chính).</summary>
     public async Task<string?> GetTicketTypeNameAsync(long eventId, long ticketTypeId, CancellationToken ct)
     {
